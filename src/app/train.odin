@@ -115,7 +115,9 @@ Review :: struct {
 }
 
 Train :: struct {
-	page:      enum {Notes, Find, Shape, Breath, Vowels, Siren, Voice, Warm},
+	page:      enum {Notes, Find, Shape, Breath, Vowels, Siren, Voice, Warm, Whisper, Ear},
+	whisper:   Whisper,
+	ear:       Ear,
 	warm:      Warm,
 	breath:    Breath,
 	shape:     Shaper,
@@ -196,6 +198,7 @@ train_close :: proc() {
 	shape_stop(train)
 	notes_cancel(train)
 	warm_finish(train)
+	whisper_leave(train)
 	if intrinsics.atomic_load(&app.audio.synth_user) == rawptr(train) do intrinsics.atomic_store(&app.audio.synth, nil)
 }
 
@@ -261,13 +264,13 @@ train_stop_play :: proc() {
 	audio.hold(&app.audio) // the audio thread has let go of the buffer
 }
 
-train_play :: proc(buf: []f32, from: int) {
+train_play :: proc(buf: []f32, from: int, gain: f32 = 0) {
 	t := train
 	train_stop_play()
 	if len(buf) == 0 do return
 	peak: f32
 	for s in buf do peak = max(peak, abs(s))
-	t.gain = clamp(0.5 / max(peak, 1e-4), 1, 20)
+	t.gain = gain > 0 ? gain : clamp(0.5 / max(peak, 1e-4), 1, 20)
 	t.play_buf = buf
 	intrinsics.atomic_store(&t.seek, i64(clamp(from, 0, len(buf) - 1)))
 	intrinsics.atomic_store(&t.playing, true)
@@ -296,6 +299,7 @@ train_hear :: proc(hop: []f32) {
 	f := app.live.a.frame
 	t.now = tk_of(t, f, app.live.recent[:])
 	if t.page == .Find do find_hear(t, hop)
+	if t.page == .Whisper do whisper_hear(t, hop)
 	if t.page == .Breath do breath_hear(t, hop)
 	if t.page == .Warm do warm_hear(t, hop)
 	if !f.voiced do t.noise = f.level if t.noise == 0 || f.level < t.noise else t.noise + 0.003
@@ -787,14 +791,17 @@ train_draw :: proc(t: ^Train, dt: f32) {
 	if t.page != .Shape do shape_stop(t)
 	if t.page != .Breath do t.breath.armed = false
 	if t.page != .Warm do warm_finish(t)
-	place(&x, 90);if button("Warm up", t.page == .Warm) && !t.recording do t.page = .Warm
-	place(&x, 80);if button("Notes", t.page == .Notes) && !t.recording do t.page = .Notes
-	place(&x, 70);if button("Find", t.page == .Find) && !t.recording do t.page = .Find
-	place(&x, 76);if button("Shape", t.page == .Shape) && !t.recording do t.page = .Shape
-	place(&x, 76);if button("Breath", t.page == .Breath) && !t.recording do t.page = .Breath
-	place(&x, 80);if button("Vowels", t.page == .Vowels) && !t.recording do t.page = .Vowels
-	place(&x, 80);if button("Siren", t.page == .Siren) && !t.recording do t.page = .Siren
-	place(&x, 110);if button("Your voice", t.page == .Voice) && !t.recording {t.page = .Voice; train_stop_play()}
+	if t.page != .Whisper do whisper_leave(t)
+	place(&x, 78);if button("Warm up", t.page == .Warm) && !t.recording do t.page = .Warm
+	place(&x, 60);if button("Notes", t.page == .Notes) && !t.recording do t.page = .Notes
+	place(&x, 54);if button("Find", t.page == .Find) && !t.recording do t.page = .Find
+	place(&x, 76);if button("Whisper", t.page == .Whisper) && !t.recording do t.page = .Whisper
+	place(&x, 48);if button("Ear", t.page == .Ear) && !t.recording do t.page = .Ear
+	place(&x, 62);if button("Shape", t.page == .Shape) && !t.recording do t.page = .Shape
+	place(&x, 66);if button("Breath", t.page == .Breath) && !t.recording do t.page = .Breath
+	place(&x, 66);if button("Vowels", t.page == .Vowels) && !t.recording do t.page = .Vowels
+	place(&x, 58);if button("Siren", t.page == .Siren) && !t.recording do t.page = .Siren
+	place(&x, 92);if button("Your voice", t.page == .Voice) && !t.recording {t.page = .Voice; train_stop_play()}
 	// The mic, always in view: loudness means nothing unless the setup is the same each time.
 	{
 		mx := x + 16
@@ -815,6 +822,8 @@ train_draw :: proc(t: ^Train, dt: f32) {
 	switch t.page {
 	case .Notes: notes_draw(t, body, dt)
 	case .Find: find_draw(t, body)
+	case .Whisper: whisper_draw(t, body)
+	case .Ear: ear_draw(t, body)
 	case .Shape: shape_draw(t, body)
 	case .Breath: breath_draw(t, body)
 	case .Warm: warm_draw(t, body)

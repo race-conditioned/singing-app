@@ -88,7 +88,7 @@ Lab :: struct {
 	vowel_now, vowel_second: int, // IPA vowels nearest the sound, and how far toward the second
 	vowel_toward: f64,
 	whisper:    bool,
-	// A fitted phrase (timeline.odin)
+	// A fitted phrase (voice_timeline.odin)
 	tracks:     [2]voice.Track, // the singer's and mine
 	has:        [2]bool,
 	who:        int,
@@ -102,7 +102,7 @@ Lab :: struct {
 	sel_dial:   int, // offset into Gesture of the dial last touched, -1 none
 	play_from:  f64,
 	phrase_on:  bool, // the track shown is one of `tracks` (edits are kept when switching)
-	// Following the song or the mic live (follow.odin)
+	// Following the song or the mic live (voice_follow.odin)
 	follow:     Follow_Mode,
 	follow_g:   voice.Gesture, // eased towards the latest fit
 	follow_band, follow_hear: bool,

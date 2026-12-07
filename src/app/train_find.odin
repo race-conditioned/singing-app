@@ -14,7 +14,7 @@ import "core:strings"
 import mu "vendor:microui"
 
 FIND_TRACE :: 1000 // 10 s
-FIND_KEEPS := [?]int{5, 10, 20} // seconds kept: a note, a phrase, a long phrase
+FIND_KEEPS := [?]int{5, 10, 20, 40, 60} // seconds kept: a note, a phrase, a long phrase, a whole passage
 FIND_UP_LO, FIND_UP_HI :: 2100, 4000
 
 Find :: struct {
@@ -193,8 +193,8 @@ find_draw :: proc(t: ^Train, body: Rect) {
 		}
 		x += 118
 	}
-	text(fmt.tprintf("Watching %.1f to %.1f kHz: harmonics 5 to 7 on D4, where your sound stops and %s's carries on.", f.lo / 1000, f.hi / 1000, FIND_WHO), x, y + 12, 12, DIM)
-	text("Hold the note at an easy volume and move one thing at a time, slowly: tongue, jaw, lips. Try sliding from \"eh\" towards \"ah\".", x, y + 28, 12, DIM)
+	text(fmt.tprintf("Watching %.1f to %.1f kHz, where %s carries on and you stop.", f.lo / 1000, f.hi / 1000, FIND_WHO), x, y + 12, 12, DIM)
+	text("Hold the note easily; move one thing at a time: tongue, jaw, lips.", x, y + 28, 12, DIM)
 
 	ref, has_ref := find_ref(n.note)
 	LO, HI :: -34.0, 0.0

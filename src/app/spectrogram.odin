@@ -31,6 +31,7 @@ Spectrogram :: struct {
 	rows:   i32,
 	axis:   Axis,
 	floor:  f32,
+	span:   f32, // dB from black to white
 	drawn:  int, // columns already in tex
 	pixels: [dynamic][4]u8,
 }
@@ -53,21 +54,21 @@ heat :: proc(t: f32) -> [4]u8 {
 }
 
 // spec_draw: the newest column at the right edge, one logical pixel each.
-spec_draw :: proc(s: ^Spectrogram, r: Rect, axis: Axis, floor: f32) {
+spec_draw :: proc(s: ^Spectrogram, r: Rect, axis: Axis, floor: f32, span: f32 = 75) {
 	rows := i32(r.h * g.scale)
 	if rows < 1 do return
-	if s.tex == nil || s.rows != rows || s.axis != axis || s.floor != floor {
+	if s.tex == nil || s.rows != rows || s.axis != axis || s.floor != floor || s.span != span {
 		if s.rows != rows || s.tex == nil {
 			if s.tex != nil do sdl.DestroyTexture(s.tex)
 			s.tex = sdl.CreateTexture(g.r, .RGBA32, .STATIC, COLS, rows)
 			sdl.SetTextureScaleMode(s.tex, .LINEAR)
 		}
-		s.rows, s.axis, s.floor, s.drawn = rows, axis, floor, 0
+		s.rows, s.axis, s.floor, s.span, s.drawn = rows, axis, floor, span, 0
 	}
 	first := max(s.drawn, s.count - COLS)
 	if first < s.count {
 		lut: [256][4]u8
-		for &c, i in lut do c = heat(clamp((f32(i) * -DB_LOW / 255 + DB_LOW - floor) / 75, 0, 1))
+		for &c, i in lut do c = heat(clamp((f32(i) * -DB_LOW / 255 + DB_LOW - floor) / span, 0, 1))
 		lo := make([][2]int, rows, context.temp_allocator)
 		for &b, y in lo {
 			b[0] = clamp(int(axis_f(axis, f32(int(rows) - y - 1) / f32(rows)) / dsp.BIN_HZ), 1, dsp.BINS - 1)

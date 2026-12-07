@@ -11,7 +11,7 @@ build_miniaudio() { # it ships with Odin as source only
 }
 if [ "$1" = test ]; then
 	build_miniaudio
-	for p in dsp song audio voice; do odin test src/$p -out:build/${p}_test -o:speed -vet -extra-linker-flags:"$LINK"; done
+	for p in dsp measure song audio voice; do odin test src/$p -out:build/${p}_test -o:speed -vet -extra-linker-flags:"$LINK"; done
 	exit
 fi
 build_miniaudio
