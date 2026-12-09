@@ -24,6 +24,7 @@ the working directory otherwise. Give the singer a command to play a clip; you c
     ./build.sh            # bin/singing_tool
     ./build.sh test       # every package's tests
     SDL_VIDEO_DRIVER=offscreen bin/singing_tool --shot out.bmp train whisper=91:take.wav   # a check without a window
+    bin/singing_tool --singer NAME SONG_ID [SONG_ID ...]   # measure a reference singer for the Find page's bars
 
 - `src/dsp`: the analyser (pitch, formants, harmonics). `src/measure`: notes, closure, the reshaping filter, whisper
   bands, ear-training changes; no window needed, and tested. `src/voice`: the synthetic voice. `src/song`: imported

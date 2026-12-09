@@ -32,11 +32,18 @@ page (Practice > Ear) trains the ear to tell them apart.
 
 | Quality | What you hear when it is missing | What is measured | What moves it |
 |---|---|---|---|
-| Weight | lighter, headier, less spoken | the first harmonic against the second ("closure", in dB) | the folds: leaning in, speaking the note |
+| Weight | lighter, headier, less spoken | the first harmonic against the strongest one above it under 1.3 kHz (usually the second; "closure", in dB) | the folds: leaning in, speaking the note |
 | Body | hollow, scooped out | the third harmonic | the vowel: a shade more open or closed |
 | Brightness | dull, a hand over the mouth | the share of sound in 1.4 to 2.1 kHz | the tongue: forward and up |
 | Edge | soft, rounded off | the share of sound above about 2.1 kHz | twang |
 | Clean | airy, husky | harmonics against the noise between them | steady air, firm closure |
+
+The Find page shows these as eight bars: the top of the sound is split into Upper middle (2.1 to 3 kHz) and Edge
+(3 to 4 kHz), and two were added when a singer heard a difference the others did not explain. Depth is the second
+harmonic over the third: above zero the sound is built on the second (rounder, deeper), below zero on the third
+(more open); it moves with the vowel's shape. Air is the share above 4 kHz, which is as much the microphone as the
+voice. A bar is green only from the reference singer's usual value up (for Weight and Depth, inside their middle
+half): green from the bottom of their range told the singer they had arrived when they had not.
 
 Typical figures, so the numbers mean something:
 
@@ -93,6 +100,14 @@ singer stopped when it began to hurt, and we left it until the clean voice was s
 3. **Cut reference notes.** On the Session screen, "Beside you" shows where a singer's held notes are. Use
    `tools/analysis/refclip.py` to save a few as `ref/<singer>_<midi>.wav`, across the range. The Find and Ear pages
    use these.
+   Then measure each singer for the Find page's bars: `bin/singing_tool --singer NAME SONG_ID [SONG_ID ...]`
+   (the song ids are the folder names under `songs`). The page then shows the five qualities live against that
+   singer's usual range on the same note.
+   The same command also measures each vowel by itself, from the held one-vowel words in the song's transcript, and
+   cuts a clip of the longest hold of each (`ref/<singer>_<vowel>_<midi>.wav`). On the Find page, pick the vowel
+   being sung and the ranges are that vowel's alone: a singer's "ee" has the first harmonic leading and far more
+   upper middle than their "ah", so judging one against the other misleads. One vowel is little material: it takes
+   several slow songs before most notes have a range.
 4. **Find where the voice changes.** A warm-up (Practice > Warm up), then a siren (Practice > Siren). Note where it
    gets rough or flips. Most male voices have two such places about a fourth apart (see the table below).
 5. **Record held notes** on an open vowel around the first change, the second, and a tone above it. Measure with

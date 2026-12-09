@@ -3,6 +3,8 @@
 //     word SONG_DIR WORD [SUNG_WORD [mouth]] | hold SONG_DIR WORD SOUND | voice [PAGE] [TECHNIQUE...] | voice words TEXT [NOTES]]
 //     headless: draws a synthetic voice, the song list, a song sung by its own singer (CENTS sharp), or a word practised
 //     with the singer's own voice (singing SUNG_WORD instead), and saves a picture. Run with SDL_VIDEO_DRIVER=offscreen.
+// singing_tool --singer NAME SONG_ID [SONG_ID ...]
+//     measures a reference singer's imported songs for the Find page (see singers.odin).
 package app
 
 import "../audio"
@@ -42,6 +44,10 @@ toggle_mic :: proc() {
 }
 
 main :: proc() {
+	if len(os.args) > 1 && os.args[1] == "--singer" { 	// measure a reference singer's songs; no window
+		singer_command(os.args[2:])
+		return
+	}
 	shot := len(os.args) > 2 && os.args[1] == "--shot"
 	if !sdl.Init({.VIDEO}) || !gfx_init("Singing tool", 1400, 900, shot) {
 		fmt.eprintln("Couldn't open a window:", sdl.GetError())
@@ -132,6 +138,7 @@ hear :: proc(hop: []f32, stamp: i32) {
 		return
 	}
 	if app.screen != .Live do app.live.frozen = false
+	find_playback(hop) // a take playing on the Find page is read in place of the microphone
 	live_feed(&app.live, hop)
 	practice_hear(hop)
 	train_hear(hop)

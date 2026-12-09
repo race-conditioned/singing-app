@@ -331,6 +331,39 @@ screenshot :: proc(path: string, args: []string) {
 				t.notes.note, _ = strconv.parse_int(num)
 				feed(wav)
 				fmt.printfln("band now %.1f dB, best lately %.1f dB", t.find.now, t.find.best)
+				q := t.find.q
+				fmt.printfln("weight %.1f, ring %.1f, brightness %.1f, upper middle %.1f, edge %.1f, clean %.1f, depth %.1f, air %.1f", q[.Weight], q[.Ring], q[.Brightness], q[.Upper_Middle], q[.Edge], q[.Clean], q[.Depth], q[.Air])
+			}
+			if strings.has_prefix(a, "effects=") { 	// effects=WAV: a kept take through the studio chain, as the Find page's button does
+				t.page = .Find
+				find_init(&t.find)
+				find_fx(t, a[8:], "check")
+				for t.find.fx_busy {
+					time.sleep(50 * time.Millisecond)
+					find_fx_poll(t)
+				}
+				fmt.printfln("with effects: %.1f s to play, as %s; %s", f32(len(t.find.play)) / dsp.SR, t.find.playing_file, t.msg)
+			}
+			if strings.has_prefix(a, "playback=") { 	// playback=WAV: a take played on the Find page with a silent microphone: the bars read the take
+				t.page = .Find
+				find_init(&t.find)
+				find_play(t, a[9:], "check")
+				silence: [dsp.HOP]f32
+				for pos := dsp.HOP; pos <= len(t.find.play); pos += dsp.HOP {
+					intrinsics.atomic_store(&t.play_pos, i64(pos))
+					silence = 0
+					hear(silence[:], 0)
+				}
+				q := t.find.q
+				fmt.printfln("played back: weight %.1f, ring %.1f, brightness %.1f, upper middle %.1f, edge %.1f, clean %.1f, depth %.1f, air %.1f; kept buffer %d samples", q[.Weight], q[.Ring], q[.Brightness], q[.Upper_Middle], q[.Edge], q[.Clean], q[.Depth], q[.Air], len(t.find.audio))
+			}
+			if a == "freestyle" do t.find.free = true // the Find page's free singing (before find=)
+			if strings.has_prefix(a, "vowel=") { 	// vowel=NAME: the Find page's reference vowel (before find=)
+				for vn, v in measure.VOWEL_NAMES do if vn == a[6:] do t.find.vowel = v
+			}
+			if strings.has_prefix(a, "follow=") { 	// follow=N: the bar the Find page's chart is marked for, 0 to 7
+				k, _ := strconv.parse_int(a[7:])
+				t.find.show = measure.Bar(clamp(k, 0, len(measure.Bar) - 1))
 			}
 			if strings.has_prefix(a, "ear") { 	// ear[=LEVEL][:ANSWER]: a round of ear training, optionally answered (0 to 4)
 				t.page = .Ear
